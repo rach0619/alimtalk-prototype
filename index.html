@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일일학습 보고서 시제품</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 시제품 안내: 항상 화면 맨 위에 표시 -->
+<div class="proto-banner" role="note">
+  <p><strong>시제품 화면</strong> · 실제 알림톡 발송과 서버 저장은 연결되어 있지 않습니다. 미리보기는 화면 확인용입니다.</p>
+  <p id="storageNotice"></p>
+</div>
+
+<header class="app-header">
+  <div>
+    <h1>일일학습 보고서 작성</h1>
+    <p class="sub">① 학생 선택 → ② 학습 내용 입력 → ③ 미리보기 확인 → ④ 기록 저장</p>
+  </div>
+  <details class="settings">
+    <summary>학원 정보 설정</summary>
+    <div class="settings-body">
+      <label>학원명(채널명)
+        <input id="academyName" type="text" maxlength="40" autocomplete="off">
+      </label>
+      <label>학원 전화번호
+        <input id="academyPhone" type="text" maxlength="20" placeholder="000-0000-0000" autocomplete="off">
+      </label>
+      <p class="hint">이 값은 #{학원명}, #{학원전화} 변수에 들어갑니다.</p>
+    </div>
+  </details>
+</header>
+
+<main class="layout">
+
+  <!-- 학생 목록 -->
+  <section class="panel area-students" aria-labelledby="stuTitle">
+    <h2 id="stuTitle">학생</h2>
+    <form id="studentForm" class="student-form">
+      <input id="stuName" type="text" placeholder="가상 학생 이름" maxlength="20" required autocomplete="off">
+      <input id="stuClass" type="text" placeholder="반 (예: 챕터북반)" maxlength="20" autocomplete="off">
+      <button class="btn primary" type="submit">등록</button>
+    </form>
+    <p class="hint">연습용이므로 실제 학생 이름 대신 가상의 이름을 쓰세요.</p>
+    <ul id="studentList" class="student-list"></ul>
+  </section>
+
+  <!-- 입력 / 기록 / 템플릿 탭 -->
+  <section class="panel area-work">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabbtn-input" data-tab="input" aria-controls="tab-input" aria-selected="true">학습 입력</button>
+      <button type="button" role="tab" id="tabbtn-records" data-tab="records" aria-controls="tab-records" aria-selected="false">학습 기록 <span id="recordCount" class="badge">0</span></button>
+      <button type="button" role="tab" id="tabbtn-template" data-tab="template" aria-controls="tab-template" aria-selected="false">템플릿·변수</button>
+    </div>
+
+    <!-- 학습 입력 -->
+    <div id="tab-input" role="tabpanel" aria-labelledby="tabbtn-input" class="tabpanel">
+      <p id="selectedInfo" class="selected-info"></p>
+      <form id="lessonForm" class="lesson-form">
+        <label>수업일
+          <input type="date" id="fDate" required>
+        </label>
+        <p id="dateHint" class="hint warn" hidden></p>
+        <label>학습현황
+          <textarea id="fStatus" rows="3" maxlength="300" placeholder="예: 챕터북 Chapter 4–5 정독, 핵심 어휘 10개 학습"></textarea>
+        </label>
+        <label>과제
+          <textarea id="fHomework" rows="2" maxlength="200" placeholder="예: 워크북 p.12–13, 단어 10개 3번씩 쓰기"></textarea>
+        </label>
+        <label>테스트
+          <input type="text" id="fTest" maxlength="100" placeholder="예: 단어 테스트 18/20" autocomplete="off">
+        </label>
+        <label>특이사항 (보고서의 '선생님 한마디')
+          <textarea id="fNote" rows="2" maxlength="200" placeholder="예: 발표 시간에 손을 들고 적극적으로 참여했습니다."></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn primary">기록 저장</button>
+          <button type="button" id="clearBtn" class="btn">새로 작성</button>
+          <button type="button" id="copyBtn" class="btn">문구 복사</button>
+          <a href="#previewPanel" class="btn ghost only-mobile">미리보기 보기 ↓</a>
+        </div>
+        <p class="hint">'기록 저장'은 이 브라우저 안에만 저장하며 알림톡을 보내지 않습니다. '문구 복사'는 미리보기 문구를 클립보드에 복사만 합니다.</p>
+      </form>
+    </div>
+
+    <!-- 학습 기록 -->
+    <div id="tab-records" role="tabpanel" aria-labelledby="tabbtn-records" class="tabpanel" hidden>
+      <div class="filters">
+        <label>날짜
+          <input type="date" id="filterDate">
+        </label>
+        <label>학생
+          <select id="filterStudent"></select>
+        </label>
+        <button type="button" id="filterReset" class="btn">전체 보기</button>
+      </div>
+      <p class="hint">저장된 날짜를 누르면 그 날짜 기록만 보입니다.</p>
+      <div id="dateChips" class="chips"></div>
+      <div id="recordList"></div>
+      <div class="danger-zone">
+        <button type="button" id="resetAll" class="btn danger">이 브라우저의 시제품 데이터 모두 지우기</button>
+      </div>
+    </div>
+
+    <!-- 템플릿·변수 -->
+    <div id="tab-template" role="tabpanel" aria-labelledby="tabbtn-template" class="tabpanel" hidden>
+      <p class="hint">알림톡 템플릿은 <b>고정 문구</b>와 <b>#{변수}</b>로 이루어집니다. 변수 자리에 학생별 값이 들어갑니다.
+        이 화면의 템플릿은 예시이며, 실제로 등록·검수된 템플릿이 아닙니다.</p>
+      <h3>템플릿 원문</h3>
+      <div class="tpl-block"><div class="tpl-label">제목(강조 문구)</div><pre id="tplTitle"></pre></div>
+      <div class="tpl-block"><div class="tpl-label">본문</div><pre id="tplBody"></pre></div>
+      <div class="tpl-block"><div class="tpl-label">하단</div><pre id="tplFooter"></pre></div>
+      <h3>변수 목록</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>변수</th><th>설명</th><th>입력 위치</th><th>현재 값</th></tr></thead>
+          <tbody id="varTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 알림톡 미리보기 -->
+  <aside class="panel area-preview" id="previewPanel" aria-labelledby="pvHeading">
+    <h2 id="pvHeading">알림톡 미리보기</h2>
+    <div class="phone">
+      <div class="channel">
+        <div class="avatar" aria-hidden="true"></div>
+        <span id="pvChannel"></span>
+      </div>
+      <div class="bubble-row">
+        <article class="bubble">
+          <div class="bubble-head">알림톡 미리보기</div>
+          <div class="bubble-body">
+            <p class="pv-academy" id="pvAcademy"></p>
+            <h3 class="pv-title" id="pvTitle"></h3>
+            <hr>
+            <div id="pvBody" class="pv-body"></div>
+            <p id="pvFooter" class="pv-footer"></p>
+          </div>
+        </article>
+        <span class="time" id="pvTime"></span>
+      </div>
+    </div>
+    <p id="pvMeta" class="hint"></p>
+    <p id="pvMissing" class="hint"></p>
+    <p class="hint">미리보기일 뿐이며 이 화면에서 실제로 발송되는 메시지는 없습니다.</p>
+  </aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
